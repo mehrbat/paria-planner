@@ -1,113 +1,122 @@
-# Me Planner
+# Paria Planner
 
-A local Persian/RTL Next.js planner app based on the included `Me planner ....pdf`.
-
-The app uses Drizzle ORM with a local SQLite database file through `better-sqlite3`.
+Paria Planner is a Persian Flutter mobile app for monthly, weekly, and daily planning. It stores all data locally in a SQLite file on the device.
 
 ## What You Need
 
-Install these once:
+Install these once on the computer that will build or run the app:
 
-1. Node.js LTS from https://nodejs.org
-2. Git from https://git-scm.com/downloads
+1. Flutter SDK: <https://docs.flutter.dev/get-started/install>
+2. Android Studio, if you want to run on Android.
+3. Xcode, if you want to run on iPhone or iOS Simulator. This is only for macOS.
+4. Git, if you want to download the project from GitHub.
 
-After installing Node.js, close and reopen Terminal or Command Prompt so the `npm` command is available.
+After installing Flutter, open Terminal and run:
 
-## First-Time Setup
+```sh
+flutter doctor
+```
 
-Open Terminal on macOS, or Command Prompt / PowerShell on Windows.
+Flutter Doctor will tell you what is missing. Follow the instructions it prints until the Android or iOS section is ready.
 
-Choose a folder where you want to keep the app, then run:
+## Download The Project
 
-```bash
+```sh
 git clone git@github.com:mehrbat/paria-planner.git
 cd paria-planner
-npm install
+git checkout flutter-mobile
 ```
 
-If SSH GitHub access is not set up on the computer, download the project as a ZIP from GitHub instead:
+If SSH is not set up on your computer, use this instead:
 
-1. Open the repository page in a browser.
-2. Click `Code`.
-3. Click `Download ZIP`.
-4. Unzip it.
-5. Open Terminal / Command Prompt inside the unzipped folder.
-6. Run:
-
-```bash
-npm install
+```sh
+git clone https://github.com/mehrbat/paria-planner.git
+cd paria-planner
+git checkout flutter-mobile
 ```
 
-## Start The App
+## First Run
 
-```bash
-npm run dev
+Install the app packages:
+
+```sh
+flutter pub get
 ```
 
-The terminal will print a local address, usually:
+List connected devices:
+
+```sh
+flutter devices
+```
+
+Run the app:
+
+```sh
+flutter run
+```
+
+If more than one device is connected, Flutter may ask you to choose one. You can also run on a specific device:
+
+```sh
+flutter run -d DEVICE_ID
+```
+
+Replace `DEVICE_ID` with the device id shown by `flutter devices`.
+
+## Build App Files
+
+Android APK:
+
+```sh
+flutter build apk
+```
+
+iOS build without App Store signing:
+
+```sh
+flutter build ios --no-codesign
+```
+
+For installing on a real iPhone or publishing to the App Store, open the `ios` folder in Xcode and configure signing with an Apple Developer account.
+
+## Local Database
+
+The app creates a local SQLite database named:
 
 ```text
-http://localhost:3000
+paria_planner.sqlite
 ```
 
-Open that address in a browser. Keep the terminal window open while using the app.
+It is stored in the app documents folder on the device. Database files are ignored by Git, so private planner data should not be committed.
 
-## Stop The App
+## Useful Commands
 
-Go back to the terminal window and press:
+Format code:
 
-```text
-Ctrl + C
+```sh
+dart format .
 ```
 
-## Start It Again Later
+Check code:
 
-Open Terminal / Command Prompt in the project folder and run:
-
-```bash
-npm run dev
+```sh
+flutter analyze
 ```
 
-## Your Data
+Run tests:
 
-The SQLite database is created automatically on first use:
-
-```text
-data/planner.sqlite
+```sh
+flutter test
 ```
 
-Back up this file if you want to keep a copy of your planner data. Do not delete it unless you intentionally want to reset the app data.
+## Troubleshooting
 
-## Common Problems
+If `flutter run` does not find a device:
 
-### `npm` command not found
+1. Connect a phone with a USB cable, or start an emulator/simulator.
+2. Run `flutter devices`.
+3. Run `flutter doctor` and fix the missing Android Studio, Android SDK, or Xcode items.
 
-Node.js is not installed, or the terminal was opened before Node.js was installed. Install Node.js LTS, then close and reopen the terminal.
+If Android build fails because the Android SDK is missing, install Android Studio and open it once so it can install the SDK.
 
-### The browser page does not open
-
-Make sure `npm run dev` is still running. The terminal should show a local URL.
-
-### Port 3000 is busy
-
-Run the app on another port:
-
-```bash
-npm run dev -- --port 3001
-```
-
-Then open:
-
-```text
-http://localhost:3001
-```
-
-### The page shows a chunk/loading error during development
-
-Stop the server with `Ctrl + C`, then start it again:
-
-```bash
-npm run dev
-```
-
-If it still happens, delete the `.next` folder and run `npm run dev` again.
+If iOS build fails because Xcode signing is missing, open the iOS project in Xcode and select a development team.

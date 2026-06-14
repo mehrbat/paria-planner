@@ -9,3 +9,15 @@ npm-debug.log*
 .env*.local
 data/*.sqlite
 data/*.sqlite-*
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+.idea/
+*.iml
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
