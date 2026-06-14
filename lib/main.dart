@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'data/planner_config.dart';
 import 'data/planner_database.dart';
@@ -33,6 +34,12 @@ class _PlannerAppState extends State<PlannerApp> {
       title: 'Me Planner',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fa', 'IR'),
+      supportedLocales: const [Locale('fa', 'IR'), Locale('en', 'US')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       builder: (context, child) {
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -502,7 +509,7 @@ class _MonthScreenState extends State<MonthScreen> {
     return PlannerScaffold(
       db: widget.db,
       title: 'برنامه ماهانه',
-      subtitle: 'ماه را با قالب YYYY-MM وارد کنید.',
+      subtitle: 'ماه مورد نظر را از تقویم انتخاب کنید.',
       children: [
         PeriodCard(
           child: Row(
@@ -515,17 +522,24 @@ class _MonthScreenState extends State<MonthScreen> {
               Expanded(
                 child: TextField(
                   controller: _controller,
+                  readOnly: true,
+                  onTap: _pickMonth,
                   textDirection: TextDirection.ltr,
-                  keyboardType: TextInputType.datetime,
-                  decoration: const InputDecoration(labelText: 'ماه'),
-                  onSubmitted: _applyMonth,
+                  decoration: InputDecoration(
+                    labelText: 'ماه',
+                    suffixIcon: IconButton(
+                      tooltip: 'انتخاب ماه',
+                      onPressed: _pickMonth,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.filledTonal(
-                tooltip: 'ثبت ماه',
-                onPressed: () => _applyMonth(_controller.text),
-                icon: const Icon(Icons.check),
+                tooltip: 'ماه جاری',
+                onPressed: () => _applyMonth(todayMonthKey()),
+                icon: const Icon(Icons.today_outlined),
               ),
               IconButton(
                 tooltip: 'ماه بعد',
@@ -575,6 +589,16 @@ class _MonthScreenState extends State<MonthScreen> {
       _controller.text = _monthKey;
     });
   }
+
+  Future<void> _pickMonth() async {
+    final picked = await showPlannerMonthPicker(
+      context,
+      initialValue: _monthKey,
+    );
+    if (picked != null) {
+      _applyMonth(picked);
+    }
+  }
 }
 
 class WeekScreen extends StatefulWidget {
@@ -618,10 +642,17 @@ class _WeekScreenState extends State<WeekScreen> {
             children: [
               TextField(
                 controller: _controller,
+                readOnly: true,
+                onTap: _pickMonth,
                 textDirection: TextDirection.ltr,
-                keyboardType: TextInputType.datetime,
-                decoration: const InputDecoration(labelText: 'ماه'),
-                onSubmitted: _applyMonth,
+                decoration: InputDecoration(
+                  labelText: 'ماه',
+                  suffixIcon: IconButton(
+                    tooltip: 'انتخاب ماه',
+                    onPressed: _pickMonth,
+                    icon: const Icon(Icons.calendar_month_outlined),
+                  ),
+                ),
               ),
               const SizedBox(height: 10),
               SegmentedButton<int>(
@@ -665,6 +696,16 @@ class _WeekScreenState extends State<WeekScreen> {
       _monthKey = value.trim().isEmpty ? todayMonthKey() : value.trim();
       _controller.text = _monthKey;
     });
+  }
+
+  Future<void> _pickMonth() async {
+    final picked = await showPlannerMonthPicker(
+      context,
+      initialValue: _monthKey,
+    );
+    if (picked != null) {
+      _applyMonth(picked);
+    }
   }
 }
 
@@ -716,20 +757,25 @@ class _DayScreenState extends State<DayScreen> {
               Expanded(
                 child: TextField(
                   controller: _controller,
+                  readOnly: true,
+                  onTap: _pickDate,
                   textDirection: TextDirection.ltr,
-                  keyboardType: TextInputType.datetime,
                   decoration: InputDecoration(
                     labelText: 'تاریخ',
                     helperText: weekday,
+                    suffixIcon: IconButton(
+                      tooltip: 'انتخاب تاریخ',
+                      onPressed: _pickDate,
+                      icon: const Icon(Icons.event_outlined),
+                    ),
                   ),
-                  onSubmitted: _applyDate,
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.filledTonal(
-                tooltip: 'ثبت تاریخ',
-                onPressed: () => _applyDate(_controller.text),
-                icon: const Icon(Icons.check),
+                tooltip: 'امروز',
+                onPressed: () => _applyDate(todayDateKey()),
+                icon: const Icon(Icons.today_outlined),
               ),
               IconButton(
                 tooltip: 'روز بعد',
@@ -787,6 +833,13 @@ class _DayScreenState extends State<DayScreen> {
       _dateKey = dateKey(next);
       _controller.text = _dateKey;
     });
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showPlannerDatePicker(context, initialValue: _dateKey);
+    if (picked != null) {
+      _applyDate(picked);
+    }
   }
 }
 
@@ -1182,8 +1235,12 @@ class _RecordFormState extends State<RecordForm> {
     final isMultiline = field.type == FieldType.multiline;
     final isDateLike =
         field.type == FieldType.date || field.type == FieldType.month;
+    final isDate = field.type == FieldType.date;
+    final isMonth = field.type == FieldType.month;
     return TextFormField(
       controller: _textControllers[field.name],
+      readOnly: isDateLike,
+      onTap: isDateLike ? () => _pickDateLikeField(field) : null,
       minLines: isMultiline ? 3 : 1,
       maxLines: isMultiline ? 6 : 1,
       textDirection: isNumber || isDateLike
@@ -1191,8 +1248,6 @@ class _RecordFormState extends State<RecordForm> {
           : TextDirection.rtl,
       keyboardType: isNumber
           ? const TextInputType.numberWithOptions(decimal: true)
-          : isDateLike
-          ? TextInputType.datetime
           : isMultiline
           ? TextInputType.multiline
           : TextInputType.text,
@@ -1201,10 +1256,19 @@ class _RecordFormState extends State<RecordForm> {
           : null,
       decoration: InputDecoration(
         labelText: field.label,
-        helperText: field.type == FieldType.date
-            ? 'YYYY-MM-DD'
-            : field.type == FieldType.month
-            ? 'YYYY-MM'
+        helperText: isDate
+            ? 'انتخاب تاریخ'
+            : isMonth
+            ? 'انتخاب ماه'
+            : null,
+        suffixIcon: isDateLike
+            ? IconButton(
+                tooltip: isDate ? 'انتخاب تاریخ' : 'انتخاب ماه',
+                onPressed: () => _pickDateLikeField(field),
+                icon: Icon(
+                  isDate ? Icons.event_outlined : Icons.calendar_month_outlined,
+                ),
+              )
             : null,
       ),
       validator: (value) {
@@ -1214,6 +1278,26 @@ class _RecordFormState extends State<RecordForm> {
         return null;
       },
     );
+  }
+
+  Future<void> _pickDateLikeField(FieldConfig field) async {
+    final controller = _textControllers[field.name];
+    if (controller == null) {
+      return;
+    }
+
+    final picker = field.type == FieldType.month
+        ? showPlannerMonthPicker(context, initialValue: controller.text)
+        : showPlannerDatePicker(context, initialValue: controller.text);
+    final picked = await picker;
+    if (!mounted) {
+      return;
+    }
+    if (picked != null) {
+      setState(() {
+        controller.text = picked;
+      });
+    }
   }
 
   void _save() {
@@ -1428,17 +1512,24 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
               Expanded(
                 child: TextField(
                   controller: _controller,
+                  readOnly: true,
+                  onTap: _pickMonth,
                   textDirection: TextDirection.ltr,
-                  keyboardType: TextInputType.datetime,
-                  decoration: const InputDecoration(labelText: 'ماه'),
-                  onSubmitted: _applyMonth,
+                  decoration: InputDecoration(
+                    labelText: 'ماه',
+                    suffixIcon: IconButton(
+                      tooltip: 'انتخاب ماه',
+                      onPressed: _pickMonth,
+                      icon: const Icon(Icons.calendar_month_outlined),
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               IconButton.filledTonal(
-                tooltip: 'ثبت ماه',
-                onPressed: () => _applyMonth(_controller.text),
-                icon: const Icon(Icons.check),
+                tooltip: 'ماه جاری',
+                onPressed: () => _applyMonth(todayMonthKey()),
+                icon: const Icon(Icons.today_outlined),
               ),
             ],
           ),
@@ -1570,6 +1661,16 @@ class _HabitTrackerScreenState extends State<HabitTrackerScreen> {
     });
   }
 
+  Future<void> _pickMonth() async {
+    final picked = await showPlannerMonthPicker(
+      context,
+      initialValue: _monthKey,
+    );
+    if (picked != null) {
+      _applyMonth(picked);
+    }
+  }
+
   Future<void> _showHabitForm({Habit? habit}) async {
     final titleController = TextEditingController(text: habit?.title ?? '');
     final topicController = TextEditingController(text: habit?.topic ?? '');
@@ -1697,6 +1798,148 @@ class EmptyState extends StatelessWidget {
       child: const Text('موردی ثبت نشده است.'),
     );
   }
+}
+
+Future<String?> showPlannerDatePicker(
+  BuildContext context, {
+  required String initialValue,
+}) async {
+  final picked = await showDatePicker(
+    context: context,
+    locale: const Locale('fa', 'IR'),
+    initialDate: _dateFromKey(initialValue) ?? DateTime.now(),
+    firstDate: DateTime(2000),
+    lastDate: DateTime(2100),
+    initialEntryMode: DatePickerEntryMode.calendarOnly,
+    builder: (context, child) {
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: child ?? const SizedBox.shrink(),
+      );
+    },
+  );
+
+  return picked == null ? null : dateKey(picked);
+}
+
+Future<String?> showPlannerMonthPicker(
+  BuildContext context, {
+  required String initialValue,
+}) {
+  final initial = _monthFromKey(initialValue);
+  var selectedYear = initial.$1;
+  var selectedMonth = initial.$2;
+
+  return showDialog<String>(
+    context: context,
+    builder: (context) {
+      return Directionality(
+        textDirection: TextDirection.rtl,
+        child: StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('انتخاب ماه'),
+              content: SizedBox(
+                width: 320,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: 'سال قبل',
+                          onPressed: () {
+                            setDialogState(() {
+                              selectedYear -= 1;
+                            });
+                          },
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                        SizedBox(
+                          width: 96,
+                          child: Center(
+                            child: Text(
+                              selectedYear.toString(),
+                              textDirection: TextDirection.ltr,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.w900),
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'سال بعد',
+                          onPressed: () {
+                            setDialogState(() {
+                              selectedYear += 1;
+                            });
+                          },
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    GridView.count(
+                      crossAxisCount: 3,
+                      childAspectRatio: 2.6,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      children: [
+                        for (var month = 1; month <= 12; month += 1)
+                          ChoiceChip(
+                            label: Text(
+                              month.toString().padLeft(2, '0'),
+                              textDirection: TextDirection.ltr,
+                            ),
+                            selected: selectedMonth == month,
+                            onSelected: (_) {
+                              setDialogState(() {
+                                selectedMonth = month;
+                              });
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('انصراف'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final year = selectedYear.toString().padLeft(4, '0');
+                    final month = selectedMonth.toString().padLeft(2, '0');
+                    Navigator.pop(context, '$year-$month');
+                  },
+                  child: const Text('انتخاب'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+    },
+  );
+}
+
+DateTime? _dateFromKey(String value) {
+  if (value.trim().isEmpty) {
+    return null;
+  }
+  return DateTime.tryParse('${value.trim()}T12:00:00');
+}
+
+(int, int) _monthFromKey(String value) {
+  final now = DateTime.now();
+  final parts = value.split('-').map(int.tryParse).toList();
+  final year = parts.isNotEmpty && parts[0] != null ? parts[0]! : now.year;
+  final month = parts.length > 1 && parts[1] != null ? parts[1]! : now.month;
+  return (year.clamp(2000, 2100), month.clamp(1, 12));
 }
 
 IconData _sectionIcon(String slug) {
