@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+dist
+tsconfig.tsbuildinfo
+.DS_Store
+npm-debug.log*
+*.swp
+.env*.local
+data/*.sqlite
+data/*.sqlite-*
